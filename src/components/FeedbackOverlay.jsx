@@ -1,18 +1,8 @@
-import React from 'react';
+// src/components/FeedbackOverlay.jsx
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Button from './Button.jsx';
 
-/**
- * Fullscreen feedback overlay shown after answering a question.
- *
- * props:
- *  - visible: boolean
- *  - correct: boolean
- *  - message: string (e.g. "Excellent! You've got it!")
- *  - explanation: string (optional, shown on both correct/wrong)
- *  - onDismiss: () => void (manual dismiss — required for wrong answers)
- *  - autoAdvanceMs: number (if set, auto-calls onDismiss after delay — correct answers)
- */
 export default function FeedbackOverlay({
   visible,
   correct,
@@ -20,8 +10,9 @@ export default function FeedbackOverlay({
   explanation,
   onDismiss,
   autoAdvanceMs,
+  dismissLabel = 'Continue →',
 }) {
-  React.useEffect(() => {
+  useEffect(() => {
     if (visible && correct && autoAdvanceMs && onDismiss) {
       const t = setTimeout(onDismiss, autoAdvanceMs);
       return () => clearTimeout(t);
@@ -32,30 +23,36 @@ export default function FeedbackOverlay({
     <AnimatePresence>
       {visible && (
         <motion.div
-          className={`feedback-overlay ${correct ? 'correct' : 'wrong'}`}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
           <motion.div
-            className="feedback-content"
-            initial={{ scale: 0.7, opacity: 0 }}
+            className={`w-full max-w-md rounded-3xl p-6 sm:p-7 text-center border-2 shadow-2xl ${
+              correct
+                ? 'bg-[#102924]/95 border-emerald-400 text-emerald-100'
+                : 'bg-[#2b1022]/95 border-rose-400 text-rose-100'
+            }`}
+            initial={{ scale: 0.78, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18 }}
           >
-            <span className="feedback-emoji" role="img" aria-hidden="true">
-              {correct ? '🎉' : '🤔'}
+            <span className="text-5xl mb-2 block" role="img" aria-hidden="true">
+              {correct ? '🎉' : '💡'}
             </span>
-            <div className="feedback-message">{message}</div>
+            <div className="font-display font-black text-xl sm:text-2xl text-white mb-2">
+              {message}
+            </div>
             {explanation && (
-              <div style={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.8)', marginTop: 8 }}>
+              <div className="bg-black/35 border border-white/10 rounded-2xl p-3 text-sm sm:text-base font-bold text-slate-200 mt-2">
                 {explanation}
               </div>
             )}
-            {!correct && onDismiss && (
-              <div style={{ marginTop: 18 }}>
+            {onDismiss && (
+              <div className="mt-4">
                 <Button variant="primary" size="sm" onClick={onDismiss}>
-                  Try Again
+                  {correct ? 'Next →' : dismissLabel}
                 </Button>
               </div>
             )}

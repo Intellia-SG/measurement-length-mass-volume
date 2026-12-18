@@ -16,9 +16,11 @@ function shuffleArray(arr) {
   return a;
 }
 
-function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
 
-// ── Conversion units (metric — the only pairs that exist in real measurement) ──
+// Conversion units (metric)
 const UNITS = [
   { category: 'length', big: 'cm', small: 'mm', factor: 10 },
   { category: 'length', big: 'm',  small: 'cm', factor: 100 },
@@ -30,13 +32,13 @@ const UNITS = [
 function pickUnit(diff, variant = 'standard') {
   let pool;
   if (variant === 'larger') {
-    if (diff === 1) pool = UNITS.filter(u => u.factor === 100);
-    else if (diff === 2) pool = UNITS.filter(u => u.factor === 100 || u.factor === 1000);
-    else pool = UNITS.filter(u => u.factor === 1000);
+    if (diff === 1) pool = UNITS.filter((u) => u.factor === 100);
+    else if (diff === 2) pool = UNITS.filter((u) => u.factor === 100 || u.factor === 1000);
+    else pool = UNITS.filter((u) => u.factor === 1000);
   } else {
-    if (diff === 1) pool = UNITS.filter(u => u.factor === 10);
-    else if (diff === 2) pool = UNITS.filter(u => u.factor === 10 || u.factor === 100);
-    else pool = UNITS; // any factor, incl. 1000 — length, mass or volume
+    if (diff === 1) pool = UNITS.filter((u) => u.factor === 10);
+    else if (diff === 2) pool = UNITS.filter((u) => u.factor === 10 || u.factor === 100);
+    else pool = UNITS;
   }
   return pick(pool.length ? pool : UNITS);
 }
@@ -54,20 +56,44 @@ function generateConversion(diff, variant = 'standard') {
 
 function generateDistractors(correct, min, max) {
   const opts = new Set([correct]);
-  const offsets = [1, 2, 3, -1, -2, -3, 5, -5];
-  const shuffled = shuffleArray(offsets);
-  for (const off of shuffled) {
+  const offsets = shuffleArray([1, 2, 3, -1, -2, -3, 5, -5]);
+  for (const off of offsets) {
     if (opts.size >= 4) break;
     const candidate = correct + off;
     if (candidate >= min && candidate <= max) opts.add(candidate);
   }
-  while (opts.size < 4) opts.add(randInt(min, Math.max(max, correct + 6)));
+  while (opts.size < 4) opts.add(randInt(min, Math.max(max, correct + 10)));
+  return shuffleArray([...opts]);
+}
+
+// Grade 4 realistic conversion distractors (e.g. off-by-zero / wrong factor)
+function generateConversionDistractors(value, factor, result) {
+  const opts = new Set([result]);
+  const candidates = shuffleArray([
+    value * 10,
+    value * 100,
+    value * 1000,
+    value * 10000,
+    result >= 100 ? Math.round(result / 10) : result + 10,
+    (value + 1) * factor,
+    value > 2 ? (value - 1) * factor : (value + 2) * factor,
+    value + factor,
+  ]);
+  for (const c of candidates) {
+    if (opts.size >= 4) break;
+    if (Number.isInteger(c) && c > 0 && c !== result) opts.add(c);
+  }
+  let bump = factor;
+  while (opts.size < 4) {
+    opts.add(result + bump);
+    bump += factor;
+  }
   return shuffleArray([...opts]);
 }
 
 function generateStepDistractors(correct, step, min, max) {
   const opts = new Set([correct]);
-  const offsets = shuffleArray([1, 2, -1, -2, 3, -3].map(o => o * step));
+  const offsets = shuffleArray([1, 2, -1, -2, 3, -3].map((o) => o * step));
   for (const off of offsets) {
     if (opts.size >= 4) break;
     const c = correct + off;
@@ -78,30 +104,30 @@ function generateStepDistractors(correct, step, min, max) {
 }
 
 function generateFactorDistractors(correct) {
-  const pool = [10, 100, 1000, 60, 24, 12].filter(f => f !== correct);
+  const pool = [10, 100, 1000, 60, 24, 12].filter((f) => f !== correct);
   const picked = shuffleArray(pool).slice(0, 3);
   return shuffleArray([correct, ...picked]);
 }
 
-const englishNames = ['Emma', 'James', 'Oliver', 'Sophie', 'Lucas', 'Mia', 'Noah',
-  'Ava', 'Ethan', 'Grace', 'Henry', 'Lily', 'Zara', 'Chloe', 'Kabir', 'Ella'];
-
-// ── Word-problem objects, grouped by category ──
-const WORD_OBJECTS = [
-  { category: 'length', obj: 'ribbon',     emoji: '🎀' },
-  { category: 'length', obj: 'rope',       emoji: '🪢' },
-  { category: 'length', obj: 'cloth',      emoji: '🧵' },
-  { category: 'length', obj: 'wire',       emoji: '🔌' },
-  { category: 'mass',   obj: 'rice',       emoji: '🍚' },
-  { category: 'mass',   obj: 'sugar',      emoji: '🍬' },
-  { category: 'mass',   obj: 'flour',      emoji: '🌾' },
-  { category: 'mass',   obj: 'potatoes',   emoji: '🥔' },
-  { category: 'volume', obj: 'water',      emoji: '💧' },
-  { category: 'volume', obj: 'juice',      emoji: '🧃' },
-  { category: 'volume', obj: 'milk',       emoji: '🥛' },
+const NAMES = [
+  'Emma', 'James', 'Oliver', 'Sophie', 'Lucas', 'Mia', 'Noah',
+  'Ava', 'Ethan', 'Grace', 'Henry', 'Lily', 'Zara', 'Chloe', 'Kabir', 'Ella',
 ];
 
-// ── Repeated-addition contexts (same unit both sides — no conversion) ──
+const WORD_OBJECTS = [
+  { category: 'length', obj: 'ribbon',   emoji: '🎀' },
+  { category: 'length', obj: 'rope',     emoji: '🪢' },
+  { category: 'length', obj: 'cloth',    emoji: '🧵' },
+  { category: 'length', obj: 'wire',     emoji: '🔌' },
+  { category: 'mass',   obj: 'rice',     emoji: '🍚' },
+  { category: 'mass',   obj: 'sugar',    emoji: '🍬' },
+  { category: 'mass',   obj: 'flour',    emoji: '🌾' },
+  { category: 'mass',   obj: 'potatoes', emoji: '🥔' },
+  { category: 'volume', obj: 'water',    emoji: '💧' },
+  { category: 'volume', obj: 'juice',    emoji: '🧃' },
+  { category: 'volume', obj: 'milk',     emoji: '🥛' },
+];
+
 const REPEAT_CONTEXTS = [
   { unit: 'cm', obj: 'strips of paper', emoji: '📏' },
   { unit: 'm',  obj: 'ropes',           emoji: '🪢' },
@@ -117,13 +143,12 @@ function eachRangeFor(unit) {
     case 'm':  return [2, 9];
     case 'g':  return [10, 90];
     case 'kg': return [2, 9];
-    case 'ml': return [50, 300];
+    case 'ml': return [50, 250];
     case 'l':  return [2, 9];
     default:   return [2, 9];
   }
 }
 
-// ── Canonical (smallest-unit) values for comparison questions ──
 const CANON = { mm: 1, cm: 10, m: 1000, km: 1000000, g: 1, kg: 1000, ml: 1, l: 1000 };
 const COMPARE_UNITS = {
   length: ['mm', 'cm', 'm', 'km'],
@@ -144,16 +169,18 @@ function generateCompareSet(category) {
   const units = COMPARE_UNITS[category];
   const list = [];
   let attempts = 0;
-  while (list.length < 4 && attempts < 40) {
+  while (list.length < 4 && attempts < 50) {
     attempts++;
     const m = randomMeasurement(units);
-    if (!list.some(x => x.canon === m.canon)) list.push(m);
+    if (!list.some((x) => x.canon === m.canon)) list.push(m);
   }
-  while (list.length < 4) list.push(randomMeasurement(units));
+  while (list.length < 4) {
+    const m = randomMeasurement(units);
+    if (!list.some((x) => x.canon === m.canon)) list.push(m);
+  }
   return list;
 }
 
-// Q1: Conversion diagram — find the missing value (always the result)
 function genQ1(id, diff) {
   const { unit, value, factor, result } = generateConversion(diff);
   return {
@@ -165,12 +192,11 @@ function genQ1(id, diff) {
     hint1: `There are ${value} ${unit.big}. Each ${unit.big} equals ${factor} ${unit.small}.`,
     hint2: `Multiply ${value} × ${factor} to convert to ${unit.small}.`,
     explanation: `${value} × ${factor} = ${result}. So ${value} ${unit.big} = ${result} ${unit.small}.`,
-    options: generateDistractors(result, 0, Math.max(result * 2, 100)),
+    options: generateConversionDistractors(value, factor, result),
     correctAnswer: result,
   };
 }
 
-// Q2: Conversion sentence — fill the blank
 function genQ2(id, diff) {
   const { unit, value, factor, result } = generateConversion(diff);
   const findResult = Math.random() > 0.5;
@@ -185,12 +211,13 @@ function genQ2(id, diff) {
     hint1: findResult ? `Multiply ${value} × ${factor}.` : `What number times ${factor} makes ${result}?`,
     hint2: findResult ? `Each ${unit.big} equals ${factor} ${unit.small}.` : `Divide ${result} by ${factor}.`,
     explanation: `${value} × ${factor} = ${result}. So ${value} ${unit.big} = ${result} ${unit.small}.`,
-    options: findResult ? generateDistractors(result, 0, Math.max(result * 2, 100)) : generateDistractors(value, 1, 20),
+    options: findResult
+      ? generateConversionDistractors(value, factor, result)
+      : generateDistractors(value, 1, 20),
     correctAnswer: findResult ? result : value,
   };
 }
 
-// Q3: Reading an instrument — ruler / scale / graduated container
 function genQ3(id, diff) {
   const categoryPool = diff === 1 ? ['length'] : diff === 2 ? ['length', 'mass'] : ['length', 'mass', 'volume'];
   const category = pick(categoryPool);
@@ -204,21 +231,20 @@ function genQ3(id, diff) {
     questionText: `What ${category} does the ${instrumentName} show (in ${unitLabel})?`,
     visual: 'instrument',
     hint1: `Look carefully at where the ${category === 'length' ? 'arrow' : category === 'mass' ? 'needle' : 'liquid level'} points.`,
-    hint2: `Count the marks from zero up to the pointer.`,
+    hint2: 'Count the marks from zero up to the pointer.',
     explanation: `The reading shows ${value} ${unitLabel}.`,
-    options: generateStepDistractors(value, step, 0, max),
+    options: generateStepDistractors(value, step, step, max),
     correctAnswer: value,
   };
 }
 
-// Q4: Word problem — English-name measurement conversion story
 function genQ4(id, diff) {
   const item = pick(WORD_OBJECTS);
-  const candidateUnits = UNITS.filter(u => u.category === item.category);
+  const candidateUnits = UNITS.filter((u) => u.category === item.category);
   const unit = pick(candidateUnits);
   const value = diff === 1 ? randInt(2, 6) : diff === 2 ? randInt(3, 9) : randInt(4, 15);
   const result = value * unit.factor;
-  const name = pick(englishNames);
+  const name = pick(NAMES);
   let questionText;
   if (item.category === 'length') questionText = `${name}'s ${item.obj} is ${value} ${unit.big} long. How many ${unit.small} is that?`;
   else if (item.category === 'mass') questionText = `${name} has a bag of ${item.obj} weighing ${value} ${unit.big}. How many ${unit.small} is that?`;
@@ -231,19 +257,19 @@ function genQ4(id, diff) {
     hint1: `${name} has ${value} ${unit.big}.`,
     hint2: `${value} × ${unit.factor} = ?`,
     explanation: `${value} × ${unit.factor} = ${result}. That's ${result} ${unit.small}.`,
-    options: generateDistractors(result, 0, Math.max(result * 2, 100)),
+    options: generateConversionDistractors(value, unit.factor, result),
     correctAnswer: result,
   };
 }
 
-// Q5: Repeated addition → multiplication link (same unit both sides)
 function genQ5(id, diff) {
   const ctx = pick(REPEAT_CONTEXTS);
   const [lo, hi] = eachRangeFor(ctx.unit);
-  const value = diff === 1 ? randInt(2, 4) : diff === 2 ? randInt(3, 6) : randInt(4, 9);
+  const value = diff === 1 ? randInt(2, 4) : diff === 2 ? randInt(3, 6) : randInt(4, 8);
   const each = randInt(lo, hi);
   const total = value * each;
   const repeated = Array(value).fill(each).join(' + ');
+  const step = each >= 50 ? 50 : each >= 10 ? 10 : 1;
   return {
     id, type: 'repeated_measurement_addition', world: 0, difficulty: diff,
     value, factor: each, result: total, unitBig: ctx.unit, unitSmall: ctx.unit, category: 'same-unit',
@@ -251,19 +277,24 @@ function genQ5(id, diff) {
     questionText: `${repeated} ${ctx.unit} = ___, which is the same as ${value} × ${each} = ___`,
     visual: 'grid', itemEmoji: ctx.emoji,
     hint1: `Add ${each} ${ctx.unit} a total of ${value} times.`,
-    hint2: `Repeated addition and multiplication give the same total.`,
+    hint2: 'Repeated addition and multiplication give the same total.',
     explanation: `${repeated} = ${total} ${ctx.unit}, and ${value} × ${each} = ${total} ${ctx.unit}.`,
-    options: generateDistractors(total, 0, Math.max(total * 2, 100)),
+    options: step > 1
+      ? generateStepDistractors(total, step, step, Math.max(total * 2, 100))
+      : generateDistractors(total, 1, Math.max(total * 2, 50)),
     correctAnswer: total,
   };
 }
 
-// Q6: True / False
 function genQ6(id, diff) {
   const { unit, value, factor, result } = generateConversion(diff);
   const isTrue = Math.random() > 0.5;
-  const bump = Math.max(1, Math.min(factor, Math.floor(result * 0.15) || 1));
-  const wrongResult = Math.random() > 0.5 ? result + bump : Math.max(1, result - bump);
+  const wrongCandidates = [
+    value * (factor === 1000 ? 100 : 1000),
+    value * (factor === 10 ? 100 : 10),
+    result + factor,
+  ].filter((x) => x !== result && x > 0);
+  const wrongResult = pick(wrongCandidates);
   const displayResult = isTrue ? result : wrongResult;
   return {
     id, type: 'true_false', world: 0, difficulty: diff,
@@ -273,35 +304,35 @@ function genQ6(id, diff) {
     visual: 'sentence',
     hint1: `Multiply ${value} × ${factor} and compare to ${displayResult}.`,
     hint2: `${value} × ${factor} actually equals ${result}.`,
-    explanation: `${value} × ${factor} = ${result}, so the statement is ${isTrue ? 'True ✓' : 'False ✗'}.`,
+    explanation: `${value} × ${factor} = ${result} ${unit.small}, so the statement is ${isTrue ? 'True ✓' : 'False ✗'}.`,
     options: ['True', 'False'],
     correctAnswer: isTrue ? 'True' : 'False',
   };
 }
 
-// Q7: Compare measurements — which is greatest / smallest
 function genQ7(id, diff) {
   const category = pick(['length', 'mass', 'volume']);
   const set = generateCompareSet(category);
   const findMax = Math.random() > 0.5;
   const sorted = [...set].sort((a, b) => (findMax ? b.canon - a.canon : a.canon - b.canon));
   const correct = sorted[0];
-  const options = shuffleArray(set).map(m => `${m.qty} ${m.unit}`);
+  const options = shuffleArray(set).map((m) => `${m.qty} ${m.unit}`);
   const correctAnswer = `${correct.qty} ${correct.unit}`;
+  const smallestUnit = COMPARE_UNITS[category][0];
+  const breakdown = set.map((m) => `${m.qty} ${m.unit} = ${m.canon} ${smallestUnit}`).join(', ');
   return {
     id, type: 'compare_measurements', world: 0, difficulty: diff,
     category, missingSlot: 'none',
     questionText: `Which of these is the ${findMax ? 'greatest' : 'smallest'} ${category}?`,
     visual: 'compare',
-    hint1: `Convert them all to the same unit before comparing.`,
-    hint2: `Change everything to the smallest unit shown, then compare the numbers.`,
-    explanation: `${correctAnswer} is the ${findMax ? 'greatest' : 'smallest'} amount.`,
+    hint1: 'Convert them all to the same unit before comparing.',
+    hint2: `Change everything to ${smallestUnit}, then compare the numbers.`,
+    explanation: `${correctAnswer} is the ${findMax ? 'greatest' : 'smallest'} (${breakdown}).`,
     options,
     correctAnswer,
   };
 }
 
-// Q8: Find the value in the big unit (reverse)
 function genQ8(id, diff) {
   const { unit, value, factor, result } = generateConversion(diff);
   return {
@@ -318,7 +349,6 @@ function genQ8(id, diff) {
   };
 }
 
-// Q9: Larger conversions (extension, bigger numbers)
 function genQ9(id, diff) {
   const { unit, value, factor, result } = generateConversion(diff, 'larger');
   return {
@@ -328,14 +358,13 @@ function genQ9(id, diff) {
     questionText: `${value} ${unit.big} × ${factor} = ___ ${unit.small}`,
     visual: 'sentence',
     hint1: `Break it down: ${value} × ${factor} is ${factor} added ${value} times.`,
-    hint2: `Try building up from a fact you already know.`,
+    hint2: 'Count the zeros carefully when multiplying by 100 or 1,000.',
     explanation: `${value} × ${factor} = ${result}. So ${value} ${unit.big} = ${result} ${unit.small}.`,
-    options: generateDistractors(result, 0, Math.max(result * 2, 150)),
+    options: generateConversionDistractors(value, factor, result),
     correctAnswer: result,
   };
 }
 
-// Q10: Find the conversion factor (reverse)
 function genQ10(id, diff) {
   const { unit, value, factor, result } = generateConversion(diff);
   return {
@@ -379,17 +408,17 @@ export function generateSessionQuestions() {
 }
 
 export const BADGE_TESTS = {
-  first_group:           (s) => s.totalScore > 0,
-  hot_streak:             (s) => s.maxStreak >= 5,
-  array_star:             (s) => s.simulateDone,
-  measurement_master:     (s) => s.totalQuestions > 0 && s.totalScore / s.totalQuestions >= 0.8,
-  perfect_groups:         (s) => s.worldResults.some(w => w && w.correct === w.total),
-  boss_slayer:            (s) => s.bossWon,
-  full_journey:           (s) => s.reflectDone,
+  first_group:        (s) => s.totalScore > 0,
+  hot_streak:         (s) => s.maxStreak >= 5,
+  array_star:         (s) => s.simulateDone,
+  measurement_master: (s) => s.totalQuestions > 0 && s.totalScore / s.totalQuestions >= 0.8,
+  perfect_groups:     (s) => s.worldResults.some((w) => w && w.correct === w.total),
+  boss_slayer:        (s) => s.bossWon,
+  full_journey:       (s) => s.reflectDone,
 };
 
 export function checkBadges(sessionState) {
-  return BADGES.filter(b => (BADGE_TESTS[b.id] ? BADGE_TESTS[b.id](sessionState) : false));
+  return BADGES.filter((b) => (BADGE_TESTS[b.id] ? BADGE_TESTS[b.id](sessionState) : false));
 }
 
 export function scoreAnswer({ isCorrect, isFirstTry, streak }) {
@@ -409,5 +438,5 @@ export function calcStars(correctCount, totalCount = 10) {
 }
 
 export function isWorldUnlocked() {
-  return true; // direct phase/world switching is allowed throughout
+  return true;
 }

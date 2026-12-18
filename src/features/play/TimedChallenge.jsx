@@ -9,7 +9,7 @@ import { sounds } from '../../utils/audio.js';
 
 const TIME_LIMIT = 60;
 
-export default function TimedChallenge({ questions, worldAccent, onComplete }) {
+export default function TimedChallenge({ questions, worldAccent, onComplete, onQuestionResult }) {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -18,7 +18,10 @@ export default function TimedChallenge({ questions, worldAccent, onComplete }) {
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [finished, setFinished] = useState(false);
   const [popups, setPopups] = useState([]);
+
   const timerRef = useRef(null);
+  const advanceRef = useRef(null);
+  const completedRef = useRef(false);
 
   useEffect(() => {
     timerRef.current = setInterval(() => {
@@ -31,64 +34,66 @@ export default function TimedChallenge({ questions, worldAccent, onComplete }) {
         return t - 1;
       });
     }, 1000);
-    return () => clearInterval(timerRef.current);
+    return () => {
+      clearInterval(timerRef.current);
+      if (advanceRef.current) clearTimeout(advanceRef.current);
+    };
   }, []);
 
   useEffect(() => {
-    if (finished) onComplete?.({ xp, correct, total: questions.length, timed: true });
-  }, [finished]);
-
-  if (index >= questions.length && !finished) {
-    onComplete?.({ xp, correct, total: questions.length, timed: true });
-    return null;
-  }
+    if ((finished || index >= questions.length) && !completedRef.current) {
+      completedRef.current = true;
+      clearInterval(timerRef.current);
+      onComplete?.({ xp, correct, total: questions.length, timed: true });
+    }
+  }, [finished, index, questions.length, xp, correct, onComplete]);
 
   const question = questions[index];
-  const timerColor = timeLeft <= 10 ? 'var(--red)' : timeLeft <= 20 ? 'var(--gold)' : 'var(--green)';
+  if (!question) return null;
+
+  const timerColor = timeLeft <= 10 ? '#f43f5e' : timeLeft <= 20 ? '#facc15' : '#4ade80';
   const timerPct = (timeLeft / TIME_LIMIT) * 100;
 
   const handleConfirm = () => {
-    if (!selected || confirmed || finished) return;
+    if (selected === null || confirmed || finished) return;
     const isCorrect = selected === question.correctAnswer;
     setConfirmed(true);
     if (isCorrect) {
       sounds.correct();
-      const gained = XP_REWARDS.CORRECT + 5; // bonus XP for timed
+      const gained = XP_REWARDS.CORRECT + 5;
       setXp((x) => x + gained);
       setCorrect((c) => c + 1);
-      setPopups((p) => [...p, { id: Date.now(), amount: gained }]);
-      setTimeout(() => setPopups((p) => p.slice(1)), 1200);
+      setPopups((p) => [...p, { id: Date.now(), amount: gained, x: '50%', y: '38%' }]);
+      setTimeout(() => setPopups((p) => p.slice(1)), 1100);
+      onQuestionResult?.({ isCorrect: true, xpDelta: gained });
     } else {
       sounds.wrong();
+      onQuestionResult?.({ isCorrect: false, xpDelta: 0 });
     }
-    // Auto-advance after short delay
-    setTimeout(() => {
+
+    advanceRef.current = setTimeout(() => {
       setIndex((i) => i + 1);
       setSelected(null);
       setConfirmed(false);
-    }, 1200);
+    }, 1000);
   };
 
-  if (!question) return null;
-
   return (
-    <div style={{ position: 'relative', width: '100%' }}>
-      {/* HUD */}
-      <div className="hud" style={{ marginBottom: 12 }}>
-        <div className="hud-item" style={{ color: timerColor, fontWeight: 800 }}>
+    <div className="w-full max-w-2xl mx-auto flex flex-col gap-2.5 pb-4">
+      <div className="flex items-center justify-center gap-3 flex-wrap text-sm sm:text-base font-display font-bold">
+        <div className="bg-[#14082c]/90 border border-white/15 rounded-full px-4 py-1.5 font-black" style={{ color: timerColor }}>
           ⏱️ {timeLeft}s
         </div>
-        <div className="hud-item">⭐ {xp} XP</div>
-        <div className="hud-item">📝 {index + 1} / {questions.length}</div>
+        <div className="bg-[#14082c]/90 border border-amber-400/35 rounded-full px-4 py-1.5 text-amber-300">⭐ {xp} XP</div>
+        <div className="bg-[#14082c]/90 border border-white/15 rounded-full px-4 py-1.5">📝 {index + 1} / {questions.length}</div>
       </div>
 
-      {/* Timer bar */}
-      <div className="progress-bar-track" style={{ marginBottom: 14 }}>
+      <div className="progress-bar-track">
         <div
           className="progress-bar-fill"
           style={{
             width: `${timerPct}%`,
-            background: `linear-gradient(90deg, ${timerColor}, ${timerColor}aa)`,
+            background: timerColor,
             transition: 'width 1s linear',
           }}
         />
@@ -97,10 +102,10 @@ export default function TimedChallenge({ questions, worldAccent, onComplete }) {
       <AnimatePresence mode="wait">
         <motion.div
           key={index}
-          initial={{ opacity: 0, x: 30 }}
+          initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -30 }}
-          transition={{ duration: 0.2 }}
+          exit={{ opacity: 0, x: -24 }}
+          transition={{ duration: 0.18 }}
         >
           <QuestionCard
             question={question}
@@ -114,8 +119,8 @@ export default function TimedChallenge({ questions, worldAccent, onComplete }) {
       </AnimatePresence>
 
       {!confirmed && (
-        <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <Button variant="primary" onClick={handleConfirm} disabled={!selected || finished}>
+        <div className="text-center pt-1">
+          <Button variant="primary" onClick={handleConfirm} disabled={selected === null || finished}>
             Answer! ⚡
           </Button>
         </div>

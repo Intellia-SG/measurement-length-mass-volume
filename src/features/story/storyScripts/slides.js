@@ -1,38 +1,54 @@
 // src/features/story/storyScripts/slides.js
-//
-// All 4 story slides for "Zara's Garden Measurement Day".
+// Exactly 3 Story Sections (A, B, and C) aligned 1-to-1 with Simulate Stations A, B, and C.
+import storyLengthImg from '../../../assets/story/2.png';
 
 export const STORY_SLIDES = [
   {
-    title: "Zara's Garden Border 🎀",
-    text: "Zara is marking the border of the new class garden bed. She has a ribbon that is 2 metres long. Her teacher asks: \"How many centimetres is that ribbon?\" Zara isn't sure how to change metres into centimetres.",
-    highlight: "🤔  How many centimetres are in 2 metres?",
-    answer: null,
-    narrationIdx: 0,
-    img: 'assets/story/1.png'
+    panel: 1,
+    section: 'A',
+    topic: 'Length (mm, cm, m, km)',
+    title: "Section A: Zara's Garden Border",
+    text: "Zara is decorating the class garden bed with a 2-metre pink ribbon and small wooden plant labels. Kabir shows her a 100-centimetre metre stick: every 1 metre equals 100 centimetres! And each centimetre splits into 10 millimetres for tiny craft sticks and leaves. So 2 metres is 2 × 100 = 200 centimetres!",
+    formula: "1 m = 100 cm  •  1 cm = 10 mm  •  1 km = 1,000 m",
+    highlight: "Multiply by 100 to change metres into centimetres: 2 m × 100 = 200 cm!",
+    character: "Zara",
+    characterEmoji: "👧🏽",
+    bubble: "Aha! 2 metres of ribbon is the exact same length as 200 centimetres!",
+    image: storyLengthImg,
+    imageAlt: "Kabir showing Zara a 100 cm ruler next to the garden bed with 1 m = 100 cm and 2 x 100 = 200 cm",
+    imageBg: "#2d1b6b",
+    imageEmoji: "📏",
   },
   {
-    title: "Same Length, Smaller Units! 📏",
-    text: "Kabir shows her a trick: every 1 metre is exactly the same as 100 centimetres! That means 2 metres is just 2 groups of 100 centimetres. So Zara multiplies: 2 × 100 = 200 centimetres.",
-    highlight: "✖️  2 metres × 100 = 200 centimetres!",
-    answer: null,
-    narrationIdx: 1,
-    img: 'assets/story/2.png'
+    panel: 2,
+    section: 'B',
+    topic: 'Mass (kg and g)',
+    title: "Section B: Kabir's Pantry Scale",
+    text: "Inside the school kitchen, Kabir weighs ingredients for class baking: a 3-kilogram bag of rice, 500-gram sugar packs, and 250-gram flour pouches. Every 1 kilogram equals 1,000 grams! So a 3 kg rice bag weighs 3 × 1,000 = 3,000 grams. When smaller packs add up to 1,000 grams, they balance 1 kilogram!",
+    formula: "1 kg = 1,000 g  •  500 g + 500 g = 1 kg  •  Value × 1,000 = grams",
+    highlight: "Every 1 kilogram holds 1,000 grams inside: 3 kg × 1,000 = 3,000 g!",
+    character: "Kabir",
+    characterEmoji: "🧑🏽",
+    bubble: "Two 500 g packs equal 1,000 g — that balances a whole 1 kg rice bag!",
+    image: "/assets/images/story_mass.jpg",
+    imageAlt: "Kabir placing a 3 kg bag of rice onto a kitchen dial scale beside 500 g sugar and flour packs with 1 kg = 1000 g",
+    imageBg: "#1a0f4e",
+    imageEmoji: "⚖️",
   },
   {
-    title: "The Conversion Secret 🧩",
-    text: "\"The same trick works for mass and volume too!\" says Kabir. His bag of rice is labelled 3 kilograms — that's 3 × 1000 = 3000 grams. His water bottle holds 2 litres — that's 2 × 1000 = 2000 millilitres. \"Value × Conversion Factor = Result!\" he says.",
-    highlight: "🧩  Value × Factor = Result!",
-    answer: "Remember: multiply to change a big unit into a small unit, and divide to go back!",
-    narrationIdx: 2,
-    img: 'assets/story/3.png'
-  },
-  {
-    title: "Let's Measure Together! 🚀",
-    text: "Zara was thrilled! Now she can convert length, mass and volume using the very same idea. \"Can we practice more conversions?\" she asked, ribbon and rice bag in hand.",
-    highlight: "🚀  Length, Mass & Volume — here we come!",
-    answer: null,
-    narrationIdx: 3,
-    img: 'assets/story/4.png'
+    panel: 3,
+    section: 'C',
+    topic: 'Volume (L and ml)',
+    title: "Section C: Watering & Juice Mixing",
+    text: "Next, Zara and Kabir fill a 2-litre bottle for the garden and pour 250 ml orange juice cartons at the class juice bar. Every 1 litre equals 1,000 millilitres! That means 2 litres equals 2 × 1,000 = 2,000 millilitres. Across length, mass, and volume, the rule is always the same: Value × Factor = Result!",
+    formula: "1 L = 1,000 ml  •  4 × 250 ml = 1 L  •  Value × Factor = Result",
+    highlight: "Multiply big units to get small units, and divide by the factor to go back!",
+    character: "Chirpy",
+    characterEmoji: "🐣",
+    bubble: "Length, mass, and volume all use Value × Factor = Result — let's try it in the Lab!",
+    image: "/assets/images/story_volume.jpg",
+    imageAlt: "Zara pouring a 2 L water bottle into a 1000 ml graduated beaker beside Kabir, juice jugs, and a watering can",
+    imageBg: "#0d0a2e",
+    imageEmoji: "🧴",
   },
 ];

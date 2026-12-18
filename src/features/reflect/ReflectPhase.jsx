@@ -1,180 +1,338 @@
 // src/features/reflect/ReflectPhase.jsx
-import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import ProgressRing from '../../components/ProgressRing.jsx';
-import Button from '../../components/Button.jsx';
-import { getReflectQuestions } from '../../core/questions/questionFactory.js';
-import { sounds } from '../../utils/audio.js';
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { FloatingSymbols } from '../../components/FloatingSymbols.jsx';
+import { WORLDS } from '../../config/worlds.config.js';
+import { narrate, stopNarration, playClickSound, sounds } from '../../utils/audio.js';
 
-const TAKEAWAYS = [
-  { icon: '📏', text: 'Length, mass and volume can each be measured in bigger or smaller units.' },
-  { icon: '✖️', text: 'To convert a big unit to a small unit, multiply: Value × Factor = Result.' },
-  { icon: '➗', text: 'To convert a small unit back to a big unit, divide by the same factor.' },
-  { icon: '⚖️', text: 'Comparing measurements is easiest once everything is in the same unit.' },
+const RECAP_QUESTIONS = [
+  {
+    id: 'length',
+    prompt: "Section A (Length): Zara's garden ribbon is 2 m long. How many centimetres is that?",
+    options: [
+      { text: '20 cm (2 × 10)', correct: false },
+      { text: '200 cm (2 × 100)', correct: true },
+      { text: '2,000 cm (2 × 1,000)', correct: false },
+      { text: '102 cm (2 + 100)', correct: false },
+    ],
+    explanation: '1 metre = 100 centimetres, so 2 m × 100 = 200 cm!',
+  },
+  {
+    id: 'mass',
+    prompt: 'Section B (Mass): Kabir compares a 3 kg rice bag with two 500 g sugar packs. Which is heavier?',
+    options: [
+      { text: 'The 3 kg rice bag (3,000 g > 1,000 g)', correct: true },
+      { text: 'Two 500 g sugar packs (500 g > 3 g)', correct: false },
+      { text: 'They weigh the exact same', correct: false },
+      { text: 'You cannot compare kg and g', correct: false },
+    ],
+    explanation: '1 kg = 1,000 g, so 3 kg = 3,000 g, which is much heavier than 500 g + 500 g = 1,000 g!',
+  },
+  {
+    id: 'volume',
+    prompt: 'Section C (Volume): How many 250 ml orange juice boxes fill one 1 Litre (1,000 ml) pitcher?',
+    options: [
+      { text: '2 boxes (500 ml)', correct: false },
+      { text: '3 boxes (750 ml)', correct: false },
+      { text: '4 boxes (1,000 ml = 1 L)', correct: true },
+      { text: '10 boxes (2,500 ml)', correct: false },
+    ],
+    explanation: '1 Litre = 1,000 ml, and 4 × 250 ml = 1,000 ml = 1 L!',
+  },
 ];
 
-const CONFIDENCE_OPTIONS = [
-  { emoji: '🌟', text: "I'm great at converting measurements!" },
-  { emoji: '👍', text: 'I can convert most length, mass and volume units!' },
-  { emoji: '📚', text: "I'm still learning" },
-];
+export function ReflectPhase({
+  xp = 0,
+  stars = 0,
+  bestStreak = 0,
+  worldResults = Array(10).fill(null),
+  muted = false,
+  onComplete,
+}) {
+  const [recapIdx, setRecapIdx] = useState(0);
+  const [recapAnswers, setRecapAnswers] = useState({});
+  const [recapCompleted, setRecapCompleted] = useState(false);
+  const [reflectionText, setReflectionText] = useState('');
+  const [recapFeedback, setRecapFeedback] = useState(null);
 
-function StarRating({ stars }) {
-  return (
-    <div className="star-rating" style={{ fontSize: '1.4rem', margin: '6px 0' }}>
-      {[0, 1, 2].map(i => <span key={i} className={i < stars ? 'star-filled' : 'star-empty'}>⭐</span>)}
-    </div>
-  );
-}
+  const minLength = 8;
+  const currentRecapQ = RECAP_QUESTIONS[recapIdx];
 
-function ReflectQuestion({ question, onAnswer, answered }) {
-  const [sel, setSel] = useState(null);
-  const pick = opt => {
-    if (answered) return;
-    setSel(opt);
-    sounds[opt === question.correctAnswer ? 'correct' : 'wrong']();
-    setTimeout(() => onAnswer(opt === question.correctAnswer), 280);
-  };
-  return (
-    <div>
-      <p className="question-text" style={{ fontSize: '1.05rem', marginBottom: 14 }}>
-        {question.questionText}
-      </p>
-      <div className="options-grid">
-        {question.options.map(opt => {
-          let cls = 'option-btn';
-          if (answered || sel) {
-            if (opt === question.correctAnswer) cls += ' correct';
-            else if (opt === sel) cls += ' wrong';
-            else cls += ' disabled';
-          } else if (sel === opt) cls += ' selected';
-          return <button key={opt} className={cls} onClick={() => pick(opt)} style={{ textAlign: 'center' }}>{opt}</button>;
-        })}
-      </div>
-    </div>
-  );
-}
+  useEffect(() => {
+    if (!muted) {
+      narrate('Reflect Phase! Review Length, Mass, and Volume with Chirpy.', true);
+    }
+    return () => stopNarration();
+  }, [muted]);
 
-export default function ReflectPhase({ onHome, onRestart }) {
-  const [screen, setScreen] = useState('quiz'); // 'quiz' | 'confidence' | 'results'
-  const [qIndex, setQIndex] = useState(0);
-  const [answers, setAnswers] = useState([]);
-  const [confidence, setConfidence] = useState(null);
-  const questions = useMemo(() => getReflectQuestions(5), []);
-  const total = questions.length;
-
-  const handleAnswer = ok => {
-    const updated = [...answers, ok];
-    setAnswers(updated);
-    if (qIndex + 1 >= total) { setTimeout(() => setScreen('confidence'), 350); return; }
-    setTimeout(() => setQIndex(i => i + 1), 550);
+  const handleRecapSelect = (opt) => {
+    if (recapFeedback) return;
+    playClickSound();
+    setRecapAnswers((prev) => ({ ...prev, [currentRecapQ.id]: opt.text }));
+    if (opt.correct) {
+      sounds.correct();
+      setRecapFeedback({ status: 'correct', text: currentRecapQ.explanation });
+    } else {
+      sounds.wrong();
+      setRecapFeedback({ status: 'wrong', text: `Good try! ${currentRecapQ.explanation}` });
+    }
   };
 
-  const handleConfidence = (i) => {
-    setConfidence(i);
+  const handleNextRecap = () => {
+    playClickSound();
+    setRecapFeedback(null);
+    if (recapIdx < RECAP_QUESTIONS.length - 1) {
+      setRecapIdx((i) => i + 1);
+    } else {
+      setRecapCompleted(true);
+    }
+  };
+
+  const handleSubmit = () => {
     sounds.badge();
-    setTimeout(() => setScreen('results'), 500);
+    if (!muted) {
+      narrate('Amazing work! You are a Grade 4 Measurement Master!', true);
+    }
+    onComplete?.();
   };
 
-  const correctCount = answers.filter(Boolean).length;
-  const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
-  const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 50 ? 1 : 0;
+  const charCount = reflectionText.trim().length;
 
-  if (screen === 'quiz') {
-    const q = questions[qIndex];
-    if (!q) return null;
-    return (
-      <div className="reflect-screen" style={{ justifyContent: 'center' }}>
-        <div style={{ width: '100%', maxWidth: 560 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem' }}>📓 Reflect Quiz</h2>
-            <span style={{ color: 'var(--color-text-muted)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.85rem' }}>{qIndex + 1}/{total}</span>
-          </div>
-          <div className="progress-bar-track" style={{ marginBottom: 14 }}>
-            <div className="progress-bar-fill" style={{ width: `${(qIndex / total) * 100}%` }} />
-          </div>
-          <AnimatePresence mode="wait">
-            <motion.div key={qIndex} className="reflect-card glass-card"
-              initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }}>
-              <ReflectQuestion question={q} onAnswer={handleAnswer} answered={answers.length > qIndex} />
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
-    );
-  }
-
-  if (screen === 'confidence') {
-    return (
-      <div className="reflect-screen" style={{ justifyContent: 'center' }}>
-        <div className="reflect-card glass-card" style={{ width: '100%', maxWidth: 520, textAlign: 'center' }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', marginBottom: 10 }}>💭 How do you feel?</h2>
-          <p style={{ fontWeight: 700, marginBottom: 16 }}>How confident do you feel about converting length, mass and volume?</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {CONFIDENCE_OPTIONS.map((opt, i) => (
-              <button key={i} className={`option-btn${confidence === i ? ' selected' : ''}`}
-                onClick={() => handleConfidence(i)}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'flex-start', textAlign: 'left' }}>
-                <span style={{ fontSize: '1.5rem' }}>{opt.emoji}</span>
-                <span>{opt.text}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Results
   return (
-    <div className="reflect-screen">
-      <div style={{ width: '100%', maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 16 }}>
-        {/* Score */}
-        <div className="reflect-card glass-card" style={{ textAlign: 'center' }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', marginBottom: 12 }}>🏁 Quiz Complete!</h2>
-          <ProgressRing value={pct} displayValue={`${correctCount}/${total}`} label="Score" size={130} />
-          <StarRating stars={stars} />
-          <p style={{ color: 'var(--color-text-muted)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.9rem', marginTop: 6 }}>
-            {pct >= 80 ? "Outstanding! You're a Measurement Master! 🏆" : pct >= 60 ? "Well done! Keep practising! 💪" : "Review the key facts below 📚"}
-          </p>
-        </div>
+    <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-2 sm:p-4 relative overflow-hidden select-none z-10">
+      <FloatingSymbols />
 
-        {/* Key takeaways */}
-        <div className="reflect-card glass-card">
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.05rem', marginBottom: 12 }}>📌 Key Takeaways</h3>
-          <ul className="takeaways-list">
-            {TAKEAWAYS.map((t, i) => (
-              <motion.li key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}>
-                <span className="takeaway-icon">{t.icon}</span><span>{t.text}</span>
-              </motion.li>
-            ))}
-          </ul>
-        </div>
+      <div className="w-full max-w-4xl max-h-[calc(100dvh-var(--header-h,56px)-16px)] reflect-card bg-[#160b38]/95 border-2 border-purple-400/40 rounded-3xl p-4 sm:p-6 shadow-2xl backdrop-blur-md flex flex-col items-center fade-in-up z-20 my-auto overflow-y-auto">
+        <div className="phase-band phase-band--reflect shrink-0" />
 
-        {/* Fact box */}
-        <div className="conversion-fact-box">
-          <span className="mass-value">Value × Factor = Result</span>
-          <div style={{ fontSize: '0.85rem', marginTop: 4, color: 'rgba(255,255,255,0.65)' }}>
-            Divide by the same factor to convert back the other way
+        <h2 className="font-display font-black text-xl sm:text-3xl text-white mb-3 flex items-center gap-2.5 shrink-0">
+          <span className="text-2xl sm:text-3xl">📓</span>
+          <span>Measurement Recap &amp; Scorecard</span>
+        </h2>
+
+        {!recapCompleted && currentRecapQ && (
+          <div className="w-full bg-[#1e1044]/95 border-2 border-purple-400/40 rounded-2xl p-4 sm:p-5 flex flex-col items-center gap-3 mb-2 shrink-0 fade-in-up">
+            <div className="w-full flex items-center justify-between flex-wrap gap-2">
+              <span className="text-xs sm:text-sm font-bold text-amber-300 uppercase tracking-wider">
+                📝 Recap Quiz (Question {recapIdx + 1} of {RECAP_QUESTIONS.length})
+              </span>
+              <span className="text-xs text-slate-300 font-bold">
+                Length · Mass · Volume
+              </span>
+            </div>
+
+            <p className="font-display font-black text-base sm:text-xl text-white text-center leading-snug">
+              {currentRecapQ.prompt}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+              {currentRecapQ.options.map((opt, oi) => {
+                const isSelected = recapAnswers[currentRecapQ.id] === opt.text;
+                const showResult = Boolean(recapFeedback);
+                return (
+                  <button
+                    key={oi}
+                    disabled={showResult}
+                    onClick={() => handleRecapSelect(opt)}
+                    className={`p-3 rounded-xl border-2 font-display text-xs sm:text-base text-left transition cursor-pointer flex items-center justify-between ${
+                      showResult
+                        ? opt.correct
+                          ? 'border-emerald-400 bg-emerald-950/80 text-white'
+                          : isSelected
+                          ? 'border-rose-400 bg-rose-950/80 text-white'
+                          : 'border-white/10 bg-white/5 text-slate-400 opacity-60'
+                        : 'border-white/15 bg-white/5 text-slate-200 hover:border-cyan-400'
+                    }`}
+                  >
+                    <span className="flex-1 font-bold">{opt.text}</span>
+                    <span className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-xs font-mono ml-2 shrink-0">
+                      {String.fromCharCode(65 + oi)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {recapFeedback && (
+              <div className="w-full flex items-center justify-between mt-1 gap-2 flex-wrap">
+                <span
+                  className={`text-xs sm:text-sm font-extrabold ${
+                    recapFeedback.status === 'correct' ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {recapFeedback.text}
+                </span>
+                <button
+                  onClick={handleNextRecap}
+                  className="btn-gold text-xs sm:text-sm font-black py-2 px-5 rounded-full shrink-0 cursor-pointer shadow-lg hover:scale-105 transition ml-auto"
+                >
+                  {recapIdx < RECAP_QUESTIONS.length - 1 ? 'Next Question →' : 'View Final Scorecard ✓'}
+                </button>
+              </div>
+            )}
           </div>
-        </div>
+        )}
 
-        {/* Badge */}
-        <div className="reflect-badge glass-card">
-          <span className="reflect-badge-icon">🏆</span>
-          <div>
-            <div className="reflect-badge-title">What I Learned Today</div>
-            <div className="reflect-badge-sub">Measuring Length, Mass and Volume</div>
+        {recapCompleted && (
+          <div className="w-full flex flex-col items-center fade-in-up gap-3">
+            {/* Top 3 Score Cards */}
+            <div className="grid grid-cols-3 gap-2.5 w-full shrink-0">
+              <div className="bg-[#1a0e42]/95 border-2 border-purple-400/35 rounded-2xl p-3 flex flex-col items-center text-center shadow-lg">
+                <span className="text-xl mb-0.5">✨</span>
+                <span className="font-display font-black text-xl sm:text-3xl text-amber-400">{xp}</span>
+                <span className="text-xs font-black text-slate-200">Total XP</span>
+              </div>
+              <div className="bg-[#1a0e42]/95 border-2 border-purple-400/35 rounded-2xl p-3 flex flex-col items-center text-center shadow-lg">
+                <span className="text-xl mb-0.5">⭐</span>
+                <span className="font-display font-black text-xl sm:text-3xl text-amber-400">{stars} / 30</span>
+                <span className="text-xs font-black text-slate-200">World Stars</span>
+              </div>
+              <div className="bg-[#1a0e42]/95 border-2 border-purple-400/35 rounded-2xl p-3 flex flex-col items-center text-center shadow-lg">
+                <span className="text-xl mb-0.5">🔥</span>
+                <span className="font-display font-black text-xl sm:text-3xl text-amber-400">{bestStreak}</span>
+                <span className="text-xs font-black text-slate-200">Best Streak</span>
+              </div>
+            </div>
+
+            {/* Key Conversion Summary */}
+            <div className="w-full bg-[#120728] border border-cyan-400/35 rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-center text-xs font-bold">
+              <div className="bg-white/5 rounded-xl p-2">
+                <span className="text-amber-300 block font-display font-black">📏 Length</span>
+                <span className="text-slate-200 font-mono">1 m = 100 cm · 1 cm = 10 mm</span>
+              </div>
+              <div className="bg-white/5 rounded-xl p-2">
+                <span className="text-amber-300 block font-display font-black">⚖️ Mass</span>
+                <span className="text-slate-200 font-mono">1 kg = 1,000 g</span>
+              </div>
+              <div className="bg-white/5 rounded-xl p-2">
+                <span className="text-amber-300 block font-display font-black">🧴 Volume</span>
+                <span className="text-slate-200 font-mono">1 L = 1,000 ml</span>
+              </div>
+            </div>
+
+            {/* 10 Worlds Results Strip */}
+            <div className="w-full flex flex-col items-center shrink-0">
+              <span className="text-[11px] font-black text-amber-400 tracking-wider uppercase mb-1.5">
+                10 WORLD RESULTS
+              </span>
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 w-full">
+                {WORLDS.map((w, idx) => {
+                  const res = worldResults[idx];
+                  return (
+                    <div
+                      key={w.id}
+                      className="bg-[#1a0e42]/80 border border-purple-400/30 rounded-xl p-1.5 flex flex-col items-center justify-between text-center min-h-[46px]"
+                    >
+                      <span className="text-[10px] font-black text-slate-300">W{idx + 1}</span>
+                      <span className="text-xs font-black text-amber-400">
+                        {res != null && res > 0 ? `${res}★` : '—'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Reflection Box */}
+            <div className="w-full flex items-start gap-3 shrink-0">
+              <div className="w-12 h-12 rounded-full bg-[#1e0e4a] border-2 border-amber-400 flex items-center justify-center text-2xl shadow-lg shrink-0 mt-1">
+                🐣
+              </div>
+              <div className="flex-1 flex flex-col text-left">
+                <h3 className="font-display font-black text-sm sm:text-base text-white mb-1 leading-tight">
+                  Tell Chirpy: Which unit rule helped you most today?
+                </h3>
+                <div className="w-full bg-[#0e0626] border-2 border-purple-400/40 rounded-2xl p-2.5 flex flex-col shadow-inner">
+                  <textarea
+                    rows="2"
+                    value={reflectionText}
+                    onChange={(e) => setReflectionText(e.target.value)}
+                    placeholder="I learned that 1 m = 100 cm and 1 kg = 1,000 g..."
+                    className="w-full bg-transparent text-sm sm:text-base font-bold text-white placeholder-slate-400 outline-none resize-none font-sans"
+                  />
+                  <div className="text-[11px] font-bold text-slate-300 text-right mt-0.5">
+                    {charCount} / {minLength} min characters
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              disabled={charCount < minLength}
+              onClick={handleSubmit}
+              className="btn-gold font-display font-black text-sm sm:text-base px-8 py-2.5 rounded-full shadow-[0_0_25px_rgba(250,204,21,0.65)] hover:scale-105 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            >
+              Complete Measurement Quest! 🏆
+            </button>
           </div>
-        </div>
-
-        {/* Actions */}
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-          <Button variant="outline" size="sm" onClick={onRestart}>🔄 Try Again</Button>
-          <Button variant="primary" size="sm" onClick={onHome}>🏠 Home</Button>
-        </div>
+        )}
       </div>
     </div>
   );
 }
+
+const CONFETTI_ITEMS = ['🎉', '⭐', '✨', '📏', '⚖️', '🧴', '🏆', '🎀'];
+
+export function CelebrationScreen({ xp = 0, stars = 0, bestStreak = 0, onRestart }) {
+  return (
+    <div className="w-screen h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden select-none z-20 bg-[#0c0424]">
+      <FloatingSymbols />
+
+      {/* Pure Framer Motion Celebration Sparkles */}
+      {Array.from({ length: 14 }).map((_, i) => (
+        <motion.span
+          key={i}
+          initial={{ y: -40, x: `${(i * 7 + 5) % 95}vw`, opacity: 0 }}
+          animate={{ y: '105vh', opacity: [0, 1, 1, 0], rotate: 360 }}
+          transition={{ duration: 3.5 + (i % 3), repeat: Infinity, delay: i * 0.25, ease: 'linear' }}
+          className="fixed top-0 left-0 text-2xl pointer-events-none z-10"
+        >
+          {CONFETTI_ITEMS[i % CONFETTI_ITEMS.length]}
+        </motion.span>
+      ))}
+
+      <div className="w-full max-w-md glass-card flex flex-col items-center text-center fade-in-up z-30 my-auto py-6 px-6 border-2 border-amber-400/50 rounded-3xl bg-[#160a36]/95 shadow-2xl">
+        <span className="text-6xl mb-2 animate-bounce">🏆🐣</span>
+
+        <div className="bg-[#1c0d38] border border-amber-400/40 text-amber-300 text-xs font-bold px-4 py-1 rounded-full mb-2">
+          Grade 4 Math: Measurement Mastered!
+        </div>
+
+        <h1 className="font-display font-black text-2xl sm:text-3xl text-white mb-2">
+          Measurement Champion!
+        </h1>
+
+        <p className="text-slate-200 text-xs sm:text-sm mb-4 leading-relaxed font-bold">
+          Awesome job! You mastered Length (mm, cm, m, km), Mass (g, kg), and Volume (ml, L) with Zara, Kabir, and Chirpy!
+        </p>
+
+        <div className="grid grid-cols-3 gap-2.5 w-full mb-5">
+          <div className="bg-[#1e1342] border border-purple-400/30 rounded-2xl p-2.5 text-center">
+            <span className="text-[10px] text-slate-400 font-bold block">XP</span>
+            <span className="font-display font-black text-xl text-amber-300">{xp}</span>
+          </div>
+          <div className="bg-[#1e1342] border border-purple-400/30 rounded-2xl p-2.5 text-center">
+            <span className="text-[10px] text-slate-400 font-bold block">STARS</span>
+            <span className="font-display font-black text-xl text-amber-300">{stars} / 30</span>
+          </div>
+          <div className="bg-[#1e1342] border border-purple-400/30 rounded-2xl p-2.5 text-center">
+            <span className="text-[10px] text-slate-400 font-bold block">STREAK</span>
+            <span className="font-display font-black text-xl text-amber-300">{bestStreak}</span>
+          </div>
+        </div>
+
+        <button
+          onClick={() => {
+            playClickSound();
+            onRestart?.();
+          }}
+          className="btn-gold font-display font-black text-base py-3 px-8 rounded-full shadow-xl hover:scale-105 transition cursor-pointer"
+        >
+          Play Again 🚀
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default ReflectPhase;

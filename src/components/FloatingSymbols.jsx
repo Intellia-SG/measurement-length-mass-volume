@@ -1,44 +1,37 @@
-import React, { useMemo } from 'react';
+// src/components/FloatingSymbols.jsx
+import React from 'react';
 
-export const FLOAT_ITEMS = [
-  '×', '=', '📏', 'cm', 'm', 'kg', 'g', 'ml', 'l', 'mm', 'km',
-  '📐', '⚖️', '🧃', '🧵', '🎀', '💧', '🧴',
+const SYMBOLS = [
+  { text: '📏', top: '12%', left: '6%', size: '26px' },
+  { text: '1 m = 100 cm', top: '16%', left: '80%', size: '16px' },
+  { text: '1 kg = 1000 g', top: '76%', left: '6%', size: '16px' },
+  { text: '⚖️', top: '82%', left: '86%', size: '26px' },
+  { text: '🧴', top: '44%', left: '92%', size: '24px' },
+  { text: '1 L = 1000 ml', top: '26%', left: '46%', size: '16px' },
+  { text: '× 100', top: '68%', left: '50%', size: '18px' },
+  { text: '× 1000', top: '88%', left: '34%', size: '18px' },
+  { text: '🐣', top: '36%', left: '4%', size: '24px' },
 ];
 
-/**
- * Decorative floating measurement-themed symbols drifting up the background.
- * Purely visual — aria-hidden, respects prefers-reduced-motion via CSS.
- */
-export default function FloatingSymbols({ count = 16 }) {
-  const items = useMemo(
-    () =>
-      Array.from({ length: count }, (_, i) => {
-        const symbol = FLOAT_ITEMS[i % FLOAT_ITEMS.length];
-        return {
-          symbol,
-          left: Math.random() * 100,
-          delay: Math.random() * 20,
-          duration: 16 + Math.random() * 10,
-        };
-      }),
-    [count]
-  );
-
+export function FloatingSymbols() {
   return (
-    <div className="floating-numbers" aria-hidden="true">
-      {items.map((item, idx) => (
+    <div className="floating-bg-container pointer-events-none select-none z-0" aria-hidden="true">
+      {SYMBOLS.map((s, idx) => (
         <span
           key={idx}
-          className="floating-number"
+          className="floating-bg-item opacity-15 font-mono select-none"
           style={{
-            left: `${item.left}%`,
-            animationDelay: `${item.delay}s`,
-            animationDuration: `${item.duration}s`,
+            top: s.top,
+            left: s.left,
+            fontSize: s.size,
+            animationDelay: `${idx * 2}s`,
           }}
         >
-          {item.symbol}
+          {s.text}
         </span>
       ))}
     </div>
   );
 }
+
+export default FloatingSymbols;

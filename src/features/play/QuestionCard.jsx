@@ -6,11 +6,8 @@ import ArrayGrid from '../../components/ArrayGrid.jsx';
 import RulerVisual from '../../components/RulerVisual.jsx';
 import ScaleVisual from '../../components/ScaleVisual.jsx';
 import BeakerVisual from '../../components/BeakerVisual.jsx';
+import { playClickSound } from '../../utils/audio.js';
 
-/**
- * Renders a single question card with topic badge, visual aid,
- * question text, option grid, optional hint, and mascot row.
- */
 export default function QuestionCard({
   question,
   selected,
@@ -19,27 +16,36 @@ export default function QuestionCard({
   showHint,
   worldAccent,
 }) {
-  const { questionText, visual, options, correctAnswer, explanation,
+  const {
+    questionText, visual, options, correctAnswer, explanation,
     value, factor, result, missingSlot, unitBig, unitSmall, category,
-    itemEmoji, max, unitLabel, type } = question;
+    itemEmoji, max, unitLabel, type,
+  } = question;
 
   const topicLabel = type.replace(/_/g, ' ');
 
   return (
-    <div className="question-card glass-card">
-      {/* Topic badge */}
-      <div className="topic-badge" style={{ borderColor: `${worldAccent}66`, color: worldAccent }}>
-        {topicLabel}
+    <div className="question-card text-left">
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <div className="topic-badge mb-0" style={{ borderColor: `${worldAccent}88`, color: worldAccent }}>
+          {topicLabel}
+        </div>
+        {itemEmoji && <span className="text-xl">{itemEmoji}</span>}
       </div>
 
-      {/* Question text */}
       <p className="question-text">{questionText}</p>
 
-      {/* Visual aid */}
       {visual === 'diagram' && (
         <div className="question-visual">
-          <MeasureDiagram value={value} factor={factor} result={result}
-            missing={missingSlot || 'none'} unitBig={unitBig} unitSmall={unitSmall} animated />
+          <MeasureDiagram
+            value={value}
+            factor={factor}
+            result={result}
+            missing={missingSlot || 'none'}
+            unitBig={unitBig}
+            unitSmall={unitSmall}
+            animated
+          />
         </div>
       )}
       {visual === 'instrument' && (
@@ -55,12 +61,10 @@ export default function QuestionCard({
         </div>
       )}
 
-      {/* Hint */}
       {showHint && !confirmed && (
         <HintBubble>{question.hint1}</HintBubble>
       )}
 
-      {/* Options */}
       <div className="options-grid">
         {options.map((opt) => {
           let cls = 'option-btn';
@@ -72,36 +76,37 @@ export default function QuestionCard({
             cls += ' selected';
           }
           return (
-            <button key={opt} className={cls} onClick={() => onSelect(opt)} disabled={confirmed}>
+            <button
+              key={opt}
+              className={cls}
+              onClick={() => {
+                if (!confirmed) {
+                  playClickSound();
+                  onSelect(opt);
+                }
+              }}
+              disabled={confirmed}
+            >
               {opt}
             </button>
           );
         })}
       </div>
 
-      {/* Explanation shown after confirmation */}
       {confirmed && explanation && (
-        <div style={{
-          marginTop: 14,
-          padding: '10px 14px',
-          background: 'rgba(255,255,255,0.05)',
-          borderRadius: 'var(--radius-md)',
-          fontSize: '1rem',
-          color: 'rgba(255,255,255,0.8)',
-        }}>
+        <div className="mt-3 p-3.5 rounded-xl bg-white/5 border border-white/10 text-sm sm:text-base text-slate-100 font-bold">
           💡 {explanation}
         </div>
       )}
 
-      {/* Mascot */}
-      <div className="mascot-container" style={{ marginTop: 16 }}>
+      <div className="mascot-container mt-3">
         <span className="mascot" aria-hidden="true">🐣</span>
         <div className="speech-bubble">
           {confirmed
             ? selected === correctAnswer
-              ? "Brilliant! You got it! 🎉"
+              ? 'Brilliant! You got it! 🎉'
               : "Keep trying! You'll get it! 💪"
-            : "Think about the units and the conversion…"}
+            : 'Think about the units and the conversion…'}
         </div>
       </div>
     </div>
